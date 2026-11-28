@@ -559,11 +559,8 @@ class ContentStoreService {
   }
 
   public getAll(workspaceId: string): ContentItemRecord[] {
-    const all = Array.from(this.items.values());
-    if (workspaceId === 'ws_j7ktjxw0' || workspaceId === 'default') {
-      return all;
-    }
-    return all.filter(item => item.workspaceId === workspaceId);
+    // Strict tenant isolation: every workspace (including the owner's) sees only its own items.
+    return Array.from(this.items.values()).filter(item => item.workspaceId === workspaceId);
   }
 
   public getById(id: string, workspaceId?: string): ContentItemRecord | null {
@@ -634,7 +631,7 @@ class ContentStoreService {
 
   public clearDrafts(workspaceId: string): void {
     for (const [id, item] of this.items.entries()) {
-      if ((item.workspaceId === workspaceId || workspaceId === 'ws_j7ktjxw0') && item.status !== 'published') {
+      if (item.workspaceId === workspaceId && item.status !== 'published') {
         this.items.delete(id);
       }
     }

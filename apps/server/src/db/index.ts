@@ -3,8 +3,9 @@ import { Pool } from 'pg';
 import { env } from '../env';
 import * as schema from './schema';
 
-const pool = new Pool({
+export const pool = new Pool({
   connectionString: env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/jpilot',
+  max: Number(process.env.DB_POOL_MAX || 10),
 });
 
 pool.on('error', (err) => {
@@ -12,3 +13,4 @@ pool.on('error', (err) => {
 });
 
 export const db = drizzle(pool, { schema });
+export type Db = typeof db;

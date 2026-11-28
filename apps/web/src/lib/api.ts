@@ -16,8 +16,9 @@ export const fetchApi = async (url: string, options: RequestInit = {}, getToken?
   if (!token && getToken) {
     token = await getToken();
   }
-  if (!token) {
-    token = 'mock_token';
+  // Legacy callers pass a placeholder token; the httpOnly session cookie is the real credential.
+  if (token === 'mock_token') {
+    token = null;
   }
   const headers = new Headers(options.headers);
 

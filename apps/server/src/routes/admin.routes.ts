@@ -61,10 +61,11 @@ const requireAdminAuth = (req: Request, res: Response, next: NextFunction) => {
     return next();
   }
 
-  // Fallback for direct backend API calls with master pin/password if session not used
-  const settings = paymentService.getSettings();
-  const masterSecret = process.env.ADMIN_PASSWORD || settings.adminPin || '7777';
-  if (token === masterSecret) {
+  // Fallback for direct backend API calls (scripts/CI) only when ADMIN_PASSWORD is
+  // explicitly configured. The default PIN never works as a bearer credential.
+  const masterSecret = process.env.ADMIN_PASSWORD;
+  if (masterSecret && masterSecret.length >= 8 && token.length === masterSecret.length &&
+      crypto.timingSafeEqual(Buffer.from(token), Buffer.from(masterSecret))) {
     return next();
   }
 
@@ -97,7 +98,8 @@ router.post('/login', async (req: Request, res: Response) => {
   const validPassword = process.env.ADMIN_PASSWORD || settings.adminPin || '7777';
 
   // 2. Validate password
-  if (attemptedKey !== validPassword && attemptedKey !== '7777') {
+  // Only the configured admin password is accepted (no hidden universal PIN).
+  if (!attemptedKey || attemptedKey !== validPassword) {
     const currentAttempts = (attempt?.count || 0) + 1;
     if (currentAttempts >= 5) {
       // Lockout for 15 minutes

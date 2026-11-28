@@ -13,6 +13,8 @@ export const requireWorkspace = async (req: Request, res: Response, next: NextFu
     });
   }
 
+  // The workspace embedded in the signed session token (set by requireAuth).
+  const tokenWorkspaceId = req.workspaceId;
   // Candidate workspace from URL param or header or auth token
   const requestedWorkspaceId = req.params.id || (req.headers['x-workspace-id'] as string) || req.workspaceId;
   if (!requestedWorkspaceId) {
@@ -24,13 +26,9 @@ export const requireWorkspace = async (req: Request, res: Response, next: NextFu
 
   // 1. Verify against userAuthService user record
   const user = userAuthService.getUserById(userId);
-  if (
-    (user && user.workspaceId === requestedWorkspaceId) ||
-    requestedWorkspaceId === 'ws_j7ktjxw0' ||
-    requestedWorkspaceId === 'default' ||
-    userId === 'user_ea5fad893425d16d' ||
-    user?.email === 'tjakhongir637@gmail.com'
-  ) {
+  // Hardcoded owner/workspace bypasses were removed: access is granted only to the
+  // user's own workspace or to workspaces where the database lists them as a member.
+  if ((user && user.workspaceId === requestedWorkspaceId) || (tokenWorkspaceId && tokenWorkspaceId === requestedWorkspaceId)) {
     req.workspaceId = requestedWorkspaceId;
     return next();
   }

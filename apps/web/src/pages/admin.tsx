@@ -104,7 +104,6 @@ export const AdminPage = () => {
   const getAuthHeaders = () => ({
     'Authorization': `Bearer ${sessionToken}`,
     'x-admin-token': sessionToken || '',
-    'x-admin-pin': (settings.adminPin || '7777').trim(),
     'Content-Type': 'application/json',
   });
 

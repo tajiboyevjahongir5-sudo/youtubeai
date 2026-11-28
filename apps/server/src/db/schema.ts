@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, jsonb, integer, real, date, pgEnum } from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, boolean, jsonb, integer, real, date, pgEnum, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 // Enums
@@ -60,9 +60,31 @@ export const youtubeChannels = pgTable('youtube_channels', {
   viewCount: integer('view_count'),
   connectionStatus: connectionStatusEnum('connection_status').notNull(),
   lastSyncAt: timestamp('last_sync_at'),
+  // ---- Channel agent (migration 0001) ----
+  ownerUserId: text('owner_user_id'),
+  customUrl: text('custom_url'),
+  uploadsPlaylistId: text('uploads_playlist_id'),
+  setupStep: text('setup_step').default('confirm'),
+  setupState: jsonb('setup_state'),
+  setupCompletedAt: timestamp('setup_completed_at'),
+  language: text('language'),
+  region: text('region'),
+  timezone: text('timezone'),
+  publishMode: text('publish_mode').default('approve_each'),
+  autopublishPaused: boolean('autopublish_paused').default(false),
+  pausedAt: timestamp('paused_at'),
+  defaultPrivacy: text('default_privacy').default('public'),
+  monetized: boolean('monetized').default(false),
+  monthlyBudgetUsd: real('monthly_budget_usd').default(30),
+  perVideoMaxUsd: real('per_video_max_usd').default(2.5),
+  errorCode: text('error_code'),
+  lastError: text('last_error'),
+  lastErrorAt: timestamp('last_error_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+}, (t) => ({
+  workspaceChannelUq: uniqueIndex('youtube_channels_workspace_channel_uq').on(t.workspaceId, t.channelId),
+}));
 
 export const youtubeOauthConnections = pgTable('youtube_oauth_connections', {
   id: text('id').primaryKey(),
@@ -72,9 +94,15 @@ export const youtubeOauthConnections = pgTable('youtube_oauth_connections', {
   tokenExpiresAt: timestamp('token_expires_at'),
   scopes: text('scopes').array(),
   channelId: text('channel_id'),
+  // ---- Channel agent (migration 0001) ----
+  youtubeChannelRowId: text('youtube_channel_row_id').references(() => youtubeChannels.id),
+  status: text('status').default('active'),
+  lastRefreshError: text('last_refresh_error'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+}, (t) => ({
+  channelRowUq: uniqueIndex('youtube_oauth_connections_channel_row_uq').on(t.youtubeChannelRowId),
+}));
 
 export const telegramConnections = pgTable('telegram_connections', {
   id: text('id').primaryKey(),
@@ -158,6 +186,9 @@ export const contentItems = pgTable('content_items', {
   scheduledAt: timestamp('scheduled_at'),
   publishedAt: timestamp('published_at'),
   youtubeVideoId: text('youtube_video_id'),
+  // ---- Legacy JSON import (migration 0001) ----
+  source: text('source'),
+  legacyPayload: jsonb('legacy_payload'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -377,3 +408,6 @@ export const usageEvents = pgTable('usage_events', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
+
+
+export * from './agent-schema';
